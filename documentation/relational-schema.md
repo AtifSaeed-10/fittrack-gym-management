@@ -1,35 +1,36 @@
+
 # FitTrack — Relational Database Schema
 
 **Project:** FitTrack – Smart Gym Management & Fitness Analytics System  
 **Document:** Relational Database Schema  
-**Version:** 1.0  
+**Version:** 1.1  
 **Database:** PostgreSQL  
-**Status:** Proposed – Pending Normalization Review
+**Status:** Implemented and verified against PostgreSQL
 
 ---
 
 ## 1. Introduction
 
-This document describes the relational database structure of FitTrack.
+This document describes the implemented relational database structure of FitTrack.
 
-The database is designed to manage gym members, trainers, membership plans, subscriptions, payments, attendance, workout plans, exercises, workout logs and fitness progress.
+FitTrack manages gym members, trainers, membership plans, subscriptions, payments, attendance, workout plans, exercises, workout logs and fitness progress.
 
-The system uses a relational database model with primary keys, foreign keys and integrity constraints.
+The database uses primary keys, foreign keys, unique constraints and check constraints to maintain data integrity.
 
 ## 2. Database Entities
 
-The database consists of 12 main relations.
+The database contains 13 base tables.
 
 ### 2.1 USERS
 
 | Attribute | Data Type | Constraint |
 |---|---|---|
 | user_id | INTEGER | PK |
-| full_name | VARCHAR(100) | NOT NULL |
-| email | VARCHAR(255) | UNIQUE, NOT NULL |
-| password_hash | VARCHAR(255) | NOT NULL |
-| role | VARCHAR(20) | NOT NULL |
-| created_at | TIMESTAMPTZ | NOT NULL |
+| full_name | VARCHAR | NOT NULL |
+| email | VARCHAR | UNIQUE, NOT NULL |
+| password_hash | TEXT | NOT NULL |
+| role | VARCHAR | NOT NULL |
+| created_at | TIMESTAMPTZ | NOT NULL, DEFAULT CURRENT_TIMESTAMP |
 
 ### 2.2 MEMBERS
 
@@ -38,8 +39,8 @@ The database consists of 12 main relations.
 | member_id | INTEGER | PK |
 | user_id | INTEGER | FK, UNIQUE, NOT NULL |
 | date_of_birth | DATE | NULL |
-| gender | VARCHAR(20) | NULL |
-| emergency_contact | VARCHAR(30) | NULL |
+| gender | VARCHAR | NULL |
+| emergency_contact | VARCHAR | NULL |
 
 ### 2.3 TRAINERS
 
@@ -47,17 +48,17 @@ The database consists of 12 main relations.
 |---|---|---|
 | trainer_id | INTEGER | PK |
 | user_id | INTEGER | FK, UNIQUE, NOT NULL |
-| specialization | VARCHAR(100) | NULL |
-| hire_date | DATE | NOT NULL |
+| specialization | VARCHAR | NULL |
+| hire_date | DATE | NULL |
 
 ### 2.4 MEMBERSHIP_PLANS
 
 | Attribute | Data Type | Constraint |
 |---|---|---|
 | plan_id | INTEGER | PK |
-| plan_name | VARCHAR(100) | NOT NULL |
-| price | NUMERIC(10,2) | NOT NULL |
-| duration_days | INTEGER | NOT NULL |
+| plan_name | VARCHAR | NOT NULL |
+| price | NUMERIC | NOT NULL, CHECK |
+| duration_days | INTEGER | NOT NULL, CHECK |
 | description | TEXT | NULL |
 
 ### 2.5 SUBSCRIPTIONS
@@ -69,7 +70,9 @@ The database consists of 12 main relations.
 | plan_id | INTEGER | FK, NOT NULL |
 | start_date | DATE | NOT NULL |
 | end_date | DATE | NOT NULL |
-| status | VARCHAR(20) | NOT NULL |
+| status | VARCHAR | NOT NULL, CHECK |
+
+Additional constraint: end_date must not precede start_date.
 
 ### 2.6 PAYMENTS
 
@@ -77,9 +80,9 @@ The database consists of 12 main relations.
 |---|---|---|
 | payment_id | INTEGER | PK |
 | subscription_id | INTEGER | FK, NOT NULL |
-| amount | NUMERIC(10,2) | NOT NULL |
-| payment_method | VARCHAR(30) | NOT NULL |
-| payment_status | VARCHAR(20) | NOT NULL |
+| amount | NUMERIC | NOT NULL, CHECK |
+| payment_method | VARCHAR | NOT NULL |
+| payment_status | VARCHAR | NOT NULL, CHECK |
 | paid_at | TIMESTAMPTZ | NULL |
 
 ### 2.7 ATTENDANCE
@@ -88,17 +91,19 @@ The database consists of 12 main relations.
 |---|---|---|
 | attendance_id | INTEGER | PK |
 | member_id | INTEGER | FK, NOT NULL |
-| check_in | TIMESTAMPTZ | NOT NULL |
+| check_in | TIMESTAMPTZ | NOT NULL, DEFAULT CURRENT_TIMESTAMP |
 | check_out | TIMESTAMPTZ | NULL |
+
+Additional constraint: check_out must not precede check_in.
 
 ### 2.8 EXERCISES
 
 | Attribute | Data Type | Constraint |
 |---|---|---|
 | exercise_id | INTEGER | PK |
-| exercise_name | VARCHAR(100) | NOT NULL |
-| muscle_group | VARCHAR(50) | NOT NULL |
-| difficulty | VARCHAR(20) | NOT NULL |
+| exercise_name | VARCHAR | NOT NULL |
+| muscle_group | VARCHAR | NULL |
+| difficulty | VARCHAR | NULL |
 | instructions | TEXT | NULL |
 
 ### 2.9 WORKOUT_PLANS
@@ -108,10 +113,10 @@ The database consists of 12 main relations.
 | workout_plan_id | INTEGER | PK |
 | member_id | INTEGER | FK, NOT NULL |
 | trainer_id | INTEGER | FK, NOT NULL |
-| plan_name | VARCHAR(100) | NOT NULL |
-| start_date | DATE | NOT NULL |
+| plan_name | VARCHAR | NOT NULL |
+| start_date | DATE | NULL |
 | end_date | DATE | NULL |
-| status | VARCHAR(20) | NOT NULL |
+| status | VARCHAR | NOT NULL, DEFAULT 'active', CHECK |
 
 ### 2.10 PLAN_EXERCISES
 
@@ -120,12 +125,12 @@ The database consists of 12 main relations.
 | plan_exercise_id | INTEGER | PK |
 | workout_plan_id | INTEGER | FK, NOT NULL |
 | exercise_id | INTEGER | FK, NOT NULL |
-| sets | INTEGER | NOT NULL |
-| repetitions | INTEGER | NOT NULL |
-| rest_seconds | INTEGER | NOT NULL |
-| exercise_order | INTEGER | NOT NULL |
+| sets | INTEGER | NOT NULL, CHECK |
+| repetitions | INTEGER | NOT NULL, CHECK |
+| rest_seconds | INTEGER | NULL, CHECK |
+| exercise_order | INTEGER | NOT NULL, CHECK |
 
-**Additional constraint:** UNIQUE(workout_plan_id, exercise_id)
+Additional constraint: UNIQUE(workout_plan_id, exercise_id).
 
 ### 2.11 WORKOUT_LOGS
 
@@ -133,10 +138,10 @@ The database consists of 12 main relations.
 |---|---|---|
 | log_id | INTEGER | PK |
 | plan_exercise_id | INTEGER | FK, NOT NULL |
-| completed_sets | INTEGER | NOT NULL |
-| completed_reps | INTEGER | NOT NULL |
-| weight_used | NUMERIC(7,2) | NULL |
-| performed_at | TIMESTAMPTZ | NOT NULL |
+| completed_sets | INTEGER | NOT NULL, CHECK |
+| completed_reps | INTEGER | NOT NULL, CHECK |
+| weight_used | NUMERIC | NULL, CHECK |
+| performed_at | TIMESTAMPTZ | NOT NULL, DEFAULT CURRENT_TIMESTAMP |
 
 ### 2.12 PROGRESS_RECORDS
 
@@ -144,10 +149,22 @@ The database consists of 12 main relations.
 |---|---|---|
 | record_id | INTEGER | PK |
 | member_id | INTEGER | FK, NOT NULL |
-| weight_kg | NUMERIC(6,2) | NOT NULL |
-| body_fat_percentage | NUMERIC(5,2) | NULL |
-| muscle_mass_kg | NUMERIC(6,2) | NULL |
+| weight_kg | NUMERIC | NOT NULL, CHECK |
+| body_fat_percentage | NUMERIC | NULL, CHECK |
+| muscle_mass_kg | NUMERIC | NULL, CHECK |
 | recorded_at | DATE | NOT NULL |
+
+### 2.13 PAYMENT_AUDIT
+
+| Attribute | Data Type | Constraint |
+|---|---|---|
+| audit_id | INTEGER | PK |
+| payment_id | INTEGER | NOT NULL |
+| old_status | VARCHAR | NULL |
+| new_status | VARCHAR | NULL |
+| changed_at | TIMESTAMPTZ | DEFAULT CURRENT_TIMESTAMP |
+
+Note: payment_id currently has no declared foreign key constraint.
 
 ---
 
@@ -168,42 +185,63 @@ The database consists of 12 main relations.
 | WORKOUT_LOGS | plan_exercise_id | PLAN_EXERCISES(plan_exercise_id) |
 | PROGRESS_RECORDS | member_id | MEMBERS(member_id) |
 
+---
+
 ## 4. Database Design Decisions
 
-1. Every entity has a primary key.
-2. Foreign keys maintain referential integrity.
+1. Every base table has a primary key.
+2. Foreign keys maintain referential integrity between related tables.
 3. User authentication is separated from member and trainer profiles.
 4. Membership subscriptions maintain historical records.
-5. Workout plans are individually assigned to members.
+5. Workout plans are assigned to individual members and trainers.
 6. PLAN_EXERCISES resolves the many-to-many relationship between workout plans and exercises.
-7. Workout logs record actual exercise performance.
-8. Progress records maintain historical fitness measurements.
+7. WORKOUT_LOGS records actual exercise performance.
+8. PROGRESS_RECORDS maintains historical fitness measurements.
+9. PAYMENT_AUDIT stores payment status change information.
 
-## 5. Integrity Requirements
+## 5. Integrity Constraints
 
-The following constraints will be implemented during PostgreSQL development:
+The implemented database includes:
 
-- Email addresses must be unique.
-- Prices and measurements must be non-negative or positive as appropriate.
-- Subscription end dates cannot precede start dates.
-- Exercise sets and repetitions must be positive.
-- Attendance check-out must be later than check-in.
-- Duplicate exercises within the same workout plan are not allowed.
-- A member should not have multiple active subscriptions simultaneously.
+- Primary key constraints.
+- Foreign key constraints.
+- Unique constraints on user emails and profile user IDs.
+- Check constraints for payment amounts and statuses.
+- Check constraints for subscription dates and statuses.
+- Check constraints for workout and progress measurements.
+- Attendance time validation.
+- Unique exercise assignments within a workout plan.
 
 ## 6. Normalization
 
-The proposed schema will undergo normalization review.
+The database design uses separate relations for users, members, trainers, subscriptions, payments, exercises and workout records.
 
-The following normal forms will be evaluated:
+The PLAN_EXERCISES table resolves the many-to-many relationship between workout plans and exercises.
 
-- First Normal Form (1NF)
-- Second Normal Form (2NF)
-- Third Normal Form (3NF)
+A formal 1NF, 2NF and 3NF analysis should be documented alongside the functional dependencies and candidate keys.
 
-Functional dependencies and candidate keys will be documented separately before final SQL implementation.
+## 7. Database Objects
 
-## 7. Technology Stack
+The database also includes:
+
+- SQL functions and trigger functions.
+- Triggers for automated database operations.
+- Views for reporting and data retrieval.
+- Indexes for query performance.
+- Transactions for controlled data modification.
+
+These objects are documented as part of the database engineering deliverables.
+
+## 8. Views
+
+The database contains four views:
+
+1. vw_active_members
+2. vw_member_subscriptions
+3. vw_monthly_revenue
+4. vw_payment_history
+
+## 9. Technology Stack
 
 | Component | Technology |
 |---|---|
@@ -219,4 +257,4 @@ Functional dependencies and candidate keys will be documented separately before 
 **Prepared by:** Atif Saeed – Project Leader  
 **Collaborator:** M. Talha  
 **Project:** FitTrack  
-**Schema Version:** 1.0 – Proposed
+**Schema Version:** 1.1
