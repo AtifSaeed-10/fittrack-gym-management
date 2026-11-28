@@ -1,0 +1,28 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* Dark navy typography */
+  --color-navy-900: #0f1f3d;
+  --color-navy-700: #2b3b58;
+  --color-navy-500: #62718a;
+  --color-navy-400: #8793a8;
+
+  /* Surfaces and borders */
+  --color-surface: #f7f9fb;
+  --color-line: #e5e9f0;
+
+  --shadow-card: 0 1px 2px rgb(15 31 61 / 0.04), 0 2px 8px rgb(15 31 61 / 0.04);
+}
+
+@layer base {
+  body {
+    @apply bg-surface font-sans text-navy-900 antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-emerald-600);
+    outline-offset: 2px;
+  }
+}
