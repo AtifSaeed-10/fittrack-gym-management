@@ -10,10 +10,12 @@ from app.schemas.payment import (
     PaymentUpdate,
     PaymentResponse
 )
+from app.utils.dependencies import require_role
 
 router = APIRouter(
     prefix="/payments",
-    tags=["Payments"]
+    tags=["Payments"],
+    dependencies=[Depends(require_role("admin"))],
 )
 
 

@@ -1,4 +1,3 @@
-
 from sqlalchemy import (
     Column,
     Integer,
@@ -26,6 +25,10 @@ class User(Base):
     email = Column(String(255), nullable=False, unique=True)
     password_hash = Column(Text, nullable=False)
     role = Column(String(20), nullable=False)
+    reset_otp = Column(Text, nullable=True)
+    otp_expires_at = Column(DateTime(timezone=True), nullable=True)
+    otp_attempts = Column(Integer, nullable=False, server_default="0")
+    last_otp_requested_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(
         DateTime(timezone=True),
         nullable=False,

@@ -6,9 +6,11 @@ from app.database import get_db
 from fastapi import HTTPException, status
 from app.models import Member, User
 from app.schemas.member import MemberResponse, MemberCreate, MemberUpdate
+from app.utils.dependencies import require_role
 router = APIRouter(
     prefix="/members",
-    tags=["Members"]
+    tags=["Members"],
+    dependencies=[Depends(require_role("admin"))],
 )
 
 

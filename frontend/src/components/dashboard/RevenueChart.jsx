@@ -55,7 +55,7 @@ export default function RevenueChart({ data }) {
                 width={48}
                 tick={{ fill: '#62718a', fontSize: 12 }}
                 tickFormatter={(v) => `$${v / 1000}k`}
-                domain={[30000, 'auto']}
+                domain={[0, 'auto']}
               />
               <Tooltip
                 content={<ChartTooltip />}

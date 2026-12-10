@@ -42,7 +42,9 @@ export default function RecentPayments({ payments }) {
                 </td>
                 <td className="px-5 py-3.5 text-navy-700">{p.plan}</td>
                 <td className="px-5 py-3.5 text-navy-700">{p.method}</td>
-                <td className="px-5 py-3.5 text-navy-700">{formatShortDate(p.date)}</td>
+                <td className="px-5 py-3.5 text-navy-700">
+                  {p.date ? formatShortDate(p.date) : '—'}
+                </td>
                 <td className="px-5 py-3.5 text-right font-semibold tabular-nums">
                   {formatCurrency(p.amount)}
                 </td>

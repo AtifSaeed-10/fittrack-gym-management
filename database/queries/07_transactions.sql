@@ -1,56 +1,45 @@
 
 -- =========================================
 -- FITTRACK: TRANSACTIONS
+-- All write examples below are rolled back; run in a disposable session.
 -- =========================================
 
--- 1. Basic transaction with ROLLBACK
+-- 1. Read-only transaction committed without changing data
 
-BEGIN;
+BEGIN READ ONLY;
 
-UPDATE payments
-SET payment_status = 'completed'
-WHERE payment_id = 1;
-
-SELECT *
-FROM payments
-WHERE payment_id = 1;
-
-ROLLBACK;
-
-
--- 2. Transaction with COMMIT
-
-BEGIN;
-
-UPDATE payments
-SET payment_status = 'completed'
-WHERE payment_id = 1;
-
-SELECT *
-FROM payments
-WHERE payment_id = 1;
+SELECT payment_id, payment_status
+FROM public.payments
+ORDER BY payment_id
+LIMIT 1;
 
 COMMIT;
 
-
--- 3. Transaction with SAVEPOINT
+-- 2. Demonstrate an update, savepoint rollback, and full rollback.
+-- The selected row and trigger-generated audit row are never committed.
 
 BEGIN;
-
-UPDATE payments
-SET payment_status = 'completed'
-WHERE payment_id = 1;
 
 SAVEPOINT payment_checkpoint;
 
 UPDATE payments
-SET payment_status = 'pending'
-WHERE payment_id = 1;
+SET payment_status = CASE
+    WHEN payment_status = 'completed' THEN 'pending'
+    ELSE 'completed'
+END
+WHERE payment_id = (
+    SELECT MIN(payment_id)
+    FROM public.payments
+)
+RETURNING payment_id, payment_status;
 
 ROLLBACK TO SAVEPOINT payment_checkpoint;
 
-SELECT *
-FROM payments
-WHERE payment_id = 1;
+SELECT payment_id, payment_status
+FROM public.payments
+WHERE payment_id = (
+    SELECT MIN(payment_id)
+    FROM public.payments
+);
 
-COMMIT;
+ROLLBACK;

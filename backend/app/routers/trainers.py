@@ -10,10 +10,12 @@ from app.schemas.trainer import (
     TrainerUpdate,
     TrainerResponse
 )
+from app.utils.dependencies import require_role
 
 router = APIRouter(
     prefix="/trainers",
-    tags=["Trainers"]
+    tags=["Trainers"],
+    dependencies=[Depends(require_role("admin"))],
 )
 
 

@@ -10,10 +10,12 @@ from app.schemas.membership_plan import (
     MembershipPlanUpdate,
     MembershipPlanResponse
 )
+from app.utils.dependencies import require_role
 
 router = APIRouter(
     prefix="/membership-plans",
-    tags=["Membership Plans"]
+    tags=["Membership Plans"],
+    dependencies=[Depends(require_role("admin"))],
 )
 
 

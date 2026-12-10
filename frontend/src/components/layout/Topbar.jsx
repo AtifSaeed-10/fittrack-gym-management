@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { Bell, ChevronDown, Menu, Search } from 'lucide-react'
+import { Bell, LogOut, Menu, Search } from 'lucide-react'
 import Avatar from '../ui/Avatar'
 
-export default function Topbar({ title, onMenuClick }) {
+export default function Topbar({ title, user, onLogout, onMenuClick }) {
   const [query, setQuery] = useState('')
 
   return (
@@ -40,17 +40,21 @@ export default function Topbar({ title, onMenuClick }) {
           <span className="absolute right-2.5 top-2.5 size-2 rounded-full bg-emerald-600 ring-2 ring-white" />
         </button>
 
+        <div className="flex items-center gap-2.5 rounded-lg py-1 pl-1 pr-2">
+          <Avatar name={user.full_name} className="size-9 text-sm" />
+          <span className="hidden text-left md:block">
+            <span className="block text-sm font-semibold leading-tight">{user.full_name}</span>
+            <span className="block text-xs capitalize text-navy-500">{user.role}</span>
+          </span>
+        </div>
         <button
           type="button"
-          className="flex items-center gap-2.5 rounded-lg py-1 pl-1 pr-2 hover:bg-surface"
-          aria-label="Account menu"
+          onClick={onLogout}
+          className="inline-flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm font-medium text-navy-700 hover:bg-surface"
+          aria-label="Sign out"
         >
-          <Avatar name="Sarah Mitchell" className="size-9 text-sm" />
-          <span className="hidden text-left md:block">
-            <span className="block text-sm font-semibold leading-tight">Sarah Mitchell</span>
-            <span className="block text-xs text-navy-500">Administrator</span>
-          </span>
-          <ChevronDown className="hidden size-4 text-navy-400 md:block" />
+          <LogOut className="size-4" />
+          <span className="hidden sm:inline">Sign out</span>
         </button>
       </div>
     </header>

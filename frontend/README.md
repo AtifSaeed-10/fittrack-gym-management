@@ -1,16 +1,34 @@
-# React + Vite
+# FitTrack frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+The React dashboard uses the FastAPI backend for member, subscription, payment,
+and attendance data. The resource pages load members, trainers, membership
+plans, subscriptions, payments, and attendance from their corresponding API
+endpoints.
 
-Currently, two official plugins are available:
+## Run locally
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+1. Start PostgreSQL and the FastAPI backend from `backend`:
 
-## React Compiler
+   ```powershell
+   .\venv\Scripts\Activate.ps1
+   uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+   ```
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+2. From `frontend`, copy `.env.example` to `.env` if needed. Set
+   `VITE_API_BASE_URL` to the reachable FastAPI URL (default:
+   `http://localhost:8000`).
 
-## Expanding the Oxlint configuration
+3. Install frontend dependencies if they are not installed, then start Vite:
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+   ```powershell
+   npm install
+   npm run dev
+   ```
+
+The backend permits the default Vite development and preview origins. For a
+different frontend origin, set `FITTRACK_CORS_ORIGINS` in the backend
+environment to a comma-separated list of exact origins and restart FastAPI.
+
+The dashboard and resource pages read backend data. Management forms are not
+implemented. The frontend keeps the bearer token in memory only, so a page
+reload requires signing in again.

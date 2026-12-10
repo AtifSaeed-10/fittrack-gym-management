@@ -12,10 +12,12 @@ from app.schemas.subscription import (
     SubscriptionUpdate,
     SubscriptionResponse
 )
+from app.utils.dependencies import require_role
 
 router = APIRouter(
     prefix="/subscriptions",
-    tags=["Subscriptions"]
+    tags=["Subscriptions"],
+    dependencies=[Depends(require_role("admin"))],
 )
 
 
