@@ -28,7 +28,7 @@ settings = Settings()
 
 engine = create_engine(
     settings.database_url,
-    echo=True
+    echo=False
 )
 
 

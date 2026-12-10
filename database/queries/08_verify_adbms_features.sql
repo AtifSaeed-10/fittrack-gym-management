@@ -122,14 +122,14 @@ SELECT
         'fittrack_app',
         'public.mv_member_progress_trends',
         'SELECT'
-    ) AS can_read_progress_trends;
+    ) AS can_read_unused_progress_view;
 
 SELECT
     has_function_privilege(
         'fittrack_app',
         'public.create_subscription_with_payment(integer,integer,date,character varying,character varying)',
         'EXECUTE'
-    ) AS can_execute_subscription_payment_procedure;
+    ) AS can_execute_unused_subscription_payment_procedure;
 
 SELECT
     grantee,

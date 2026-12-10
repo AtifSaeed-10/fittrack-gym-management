@@ -17,7 +17,7 @@ BEGIN
             NOCREATEDB
             NOCREATEROLE
             NOREPLICATION
-            INHERIT;
+            NOINHERIT;
     END IF;
 
     IF EXISTS (
@@ -50,6 +50,8 @@ BEGIN
     END IF;
 END;
 $role$;
+
+ALTER ROLE fittrack_app NOINHERIT;
 
 GRANT CONNECT ON DATABASE fittrack_db TO fittrack_app;
 GRANT USAGE ON SCHEMA public TO fittrack_app;
@@ -124,12 +126,12 @@ BEGIN
 END;
 $sequences$;
 
-GRANT SELECT ON TABLE public.mv_member_progress_trends TO fittrack_app;
+REVOKE ALL ON TABLE public.mv_member_progress_trends FROM fittrack_app;
 REVOKE ALL ON PROCEDURE public.create_subscription_with_payment(
     INTEGER, INTEGER, DATE, VARCHAR, VARCHAR
 ) FROM PUBLIC;
-GRANT EXECUTE ON PROCEDURE public.create_subscription_with_payment(
+REVOKE ALL ON PROCEDURE public.create_subscription_with_payment(
     INTEGER, INTEGER, DATE, VARCHAR, VARCHAR
-) TO fittrack_app;
+) FROM fittrack_app;
 
 COMMIT;

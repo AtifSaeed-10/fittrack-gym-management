@@ -230,5 +230,8 @@ def test_smtp_failure_cleanup_and_cooldown_restoration():
         assert db_user.reset_otp is None
         assert db_user.otp_expires_at is None
         assert db_user.otp_attempts == 0
-        assert db_user.last_otp_requested_at.astimezone(timezone.utc) == prior_time.astimezone(timezone.utc)
+        actual_last_requested = db_user.last_otp_requested_at
+        if actual_last_requested.tzinfo is None:
+            actual_last_requested = actual_last_requested.replace(tzinfo=timezone.utc)
+        assert actual_last_requested.astimezone(timezone.utc) == prior_time.astimezone(timezone.utc)
         db.close()
