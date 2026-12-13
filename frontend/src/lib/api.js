@@ -28,8 +28,23 @@ export async function login(email, password) {
   return response.data
 }
 
+export async function registerAccount({ full_name, email, password }) {
+  const { data } = await api.post('/auth/register', { full_name, email, password })
+  return data
+}
+
 export async function fetchResource(path) {
   const { data } = await api.get(path)
+  return data
+}
+
+export async function createResource(path, payload) {
+  const { data } = await api.post(path, payload)
+  return data
+}
+
+export async function updateResource(path, payload) {
+  const { data } = await api.put(path, payload)
   return data
 }
 

@@ -8,7 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import User
+from app.models import Member, User
 from app.schemas.auth import (
     TokenResponse,
     UserResponse,
@@ -84,6 +84,8 @@ def register(
 
     try:
         db.add(new_user)
+        db.flush()
+        db.add(Member(user_id=new_user.user_id))
         db.commit()
         db.refresh(new_user)
     except Exception:

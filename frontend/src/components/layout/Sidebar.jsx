@@ -1,8 +1,10 @@
 import { NavLink } from 'react-router-dom'
 import { Dumbbell, X } from 'lucide-react'
-import { navItems } from '../../config/navigation'
+import { getNavigationForRole } from '../../config/navigation'
 
-export default function Sidebar({ open, onClose }) {
+export default function Sidebar({ open, onClose, role }) {
+  const navItems = getNavigationForRole(role)
+
   return (
     <>
       {/* Backdrop for the mobile drawer */}

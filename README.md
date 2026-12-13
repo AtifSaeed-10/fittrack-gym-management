@@ -13,14 +13,16 @@ FitTrack is a gym-management web application for handling member and trainer rec
 
 ## Features
 
-- Admin authentication using password hashes and JWT bearer tokens.
-- Admin-protected API access to members, trainers, membership plans, subscriptions, payments, and attendance.
-- React dashboard and resource pages that retrieve data from the FastAPI API.
+- Role-aware authentication for administrators, members, and trainers using password hashes and JWT bearer tokens.
+- An admin dashboard for gym-wide metrics and create/update workflows for members, trainers, plans, subscriptions, and payments.
+- A member workspace for trainer and plan discovery, membership requests, and personal subscription/payment history.
+- A trainer profile workspace.
+- PostgreSQL-backed React pages that retrieve and update data through the FastAPI API.
 - PostgreSQL constraints, indexes, reporting views, payment triggers, and trigger functions.
 - A subscription-and-payment procedure and a member progress materialized view.
 - SQL examples for transactions, indexes, reporting queries, and feature verification.
 
-The dashboard's resource pages are for viewing data; management forms are not implemented. Attendance is currently read-only through the API.
+Attendance is currently read-only. Membership requests are recorded as pending for administrator review; the app does not process payments or assign trainers/workout plans.
 
 ## Architecture
 
@@ -53,6 +55,8 @@ The current PostgreSQL installation also contains four reporting views, payment 
 | `database/schema/07_add_otp_columns.sql` | Authentication password-reset fields |
 | `database/schema/08_subscription_payment_procedure.sql` | Creates subscription and initial payment in the caller's transaction |
 | `database/schema/09_member_progress_materialized_view.sql` | Creates and refreshes the progress-trend materialized view |
+| `database/schema/10_member_trainer_requests.sql` | Adds nullable trainer request/assignment fields to existing members |
+| `database/schema/11_subscription_request_status.sql` | Allows pending membership requests and admin decisions while retaining existing status values |
 | `database/queries/03_basic_queries.sql` | Example SQL queries |
 | `database/queries/04_indexes.sql` | Index definitions |
 | `database/queries/07_transactions.sql` | Commit, savepoint, and rollback demonstration |
@@ -61,6 +65,8 @@ The current PostgreSQL installation also contains four reporting views, payment 
 | `database/seeds/02_insert_sample_data.sql` | Sample data for a new, empty database |
 
 **Important:** `database/schema/01_create_tables.sql` is currently empty. This checkout does not contain a complete base-table DDL installer. The application expects the existing `fittrack_db` schema; for a fresh database, use an authorized schema export or backup rather than assuming that file creates the tables.
+
+Apply `10_member_trainer_requests.sql` to the existing database before using trainer requests or the updated member endpoints. It adds nullable/defaulted columns, preserves existing member rows, and creates profiles for any pre-existing member accounts that were registered without one. Apply `11_subscription_request_status.sql` before members submit membership requests; it preserves existing subscription statuses and adds the pending/approval states.
 
 Do not rerun the sample-data seed against an existing database; it is not an upgrade script. `backend/scripts/seed_users.py` resets the passwords for its listed demo users, so do not run it against a shared or production database.
 
@@ -105,17 +111,19 @@ Open `http://127.0.0.1:5173`. If FastAPI is running on a different URL, update `
 
 ## API overview
 
-All resource endpoints below require an administrator bearer token unless otherwise noted.
+Access is role-scoped. The resources below require an administrator token unless a member-facing route is explicitly listed.
 
 | Resource | Endpoints |
 |---|---|
-| Authentication | `POST /auth/login`, `POST /auth/register`, `POST /auth/forgot-password`, `POST /auth/reset-password`, `GET /auth/me`, `GET /auth/admin-check` |
-| Members | `GET/POST /members/`, `GET/PUT /members/{member_id}` |
-| Trainers | `GET/POST /trainers/`, `GET/PUT /trainers/{trainer_id}` |
-| Membership plans | `GET/POST /membership-plans/`, `GET/PUT /membership-plans/{plan_id}` |
-| Subscriptions | `GET/POST /subscriptions/`, `GET/PUT /subscriptions/{subscription_id}` |
-| Payments | `GET/POST /payments/`, `GET/PUT /payments/{payment_id}` |
-| Attendance | `GET /attendance/` |
+| Authentication | `POST /auth/login`, `POST /auth/register` (creates a member account/profile), password reset routes, `GET /auth/me`, `GET /auth/admin-check` |
+| Members | Admin: `GET/POST /members/`, `POST /members/accounts`, `GET/PUT /members/{member_id}`. Member: `GET /members/me`, `POST /members/me/trainer-request` |
+| Trainers | Admin: `GET/POST /trainers/`, `POST /trainers/accounts`, `GET/PUT /trainers/{trainer_id}`. Member: `GET /trainers/directory`. Trainer: `GET /trainers/me` |
+| Membership plans | Member/admin: `GET /membership-plans/`, `GET /membership-plans/{plan_id}`. Admin: `POST/PUT` |
+| Subscriptions | Admin: `GET/POST /subscriptions/`, `GET/PUT /subscriptions/{subscription_id}`. Member: `GET /subscriptions/mine`, `POST /subscriptions/request` |
+| Payments | Admin: `GET/POST /payments/`, `GET/PUT /payments/{payment_id}`. Member: `GET /payments/mine` |
+| Attendance | Admin: `GET /attendance/` |
+
+Member subscription and trainer requests are stored with `pending` status. Administrators review them; payment processing and trainer appointment booking are not integrated.
 
 The React app keeps its access token in memory; refreshing the page requires signing in again.
 

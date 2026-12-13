@@ -1,8 +1,7 @@
-// Change the currency here to update every amount in the app.
 const currency = new Intl.NumberFormat('en-US', {
   style: 'currency',
-  currency: 'USD',
-  maximumFractionDigits: 0,
+  currency: 'PKR',
+  maximumFractionDigits: 2,
 })
 
 export const formatCurrency = (value) => currency.format(value)

@@ -1,5 +1,5 @@
 
-from datetime import timedelta
+from datetime import date, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
@@ -8,28 +8,101 @@ from sqlalchemy import select
 from app.database import get_db
 from app.models import Subscription, Member, MembershipPlan
 from app.schemas.subscription import (
+    MembershipRequest,
     SubscriptionCreate,
     SubscriptionUpdate,
     SubscriptionResponse
 )
-from app.utils.dependencies import require_role
+from app.utils.dependencies import get_current_user, require_role
 
 router = APIRouter(
     prefix="/subscriptions",
     tags=["Subscriptions"],
-    dependencies=[Depends(require_role("admin"))],
 )
 
 
+@router.get(
+    "/mine",
+    response_model=list[SubscriptionResponse],
+    dependencies=[Depends(require_role("member"))],
+)
+def get_my_subscriptions(
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    member = db.scalar(
+        select(Member).where(Member.user_id == current_user.user_id)
+    )
+    if member is None:
+        raise HTTPException(status_code=404, detail="Member profile not found")
+
+    return db.scalars(
+        select(Subscription)
+        .where(Subscription.member_id == member.member_id)
+        .order_by(Subscription.start_date.desc())
+    ).all()
+
+
+@router.post(
+    "/request",
+    response_model=SubscriptionResponse,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_role("member"))],
+)
+def request_membership(
+    data: MembershipRequest,
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    member = db.scalar(
+        select(Member).where(Member.user_id == current_user.user_id)
+    )
+    if member is None:
+        raise HTTPException(status_code=404, detail="Member profile not found")
+
+    plan = db.get(MembershipPlan, data.plan_id)
+    if plan is None:
+        raise HTTPException(status_code=404, detail="Membership plan not found")
+
+    existing_request = db.scalar(
+        select(Subscription).where(
+            Subscription.member_id == member.member_id,
+            Subscription.status.in_(("active", "pending")),
+        )
+    )
+    if existing_request:
+        raise HTTPException(
+            status_code=409,
+            detail="You already have an active membership or pending request",
+        )
+
+    start_date = date.today()
+    subscription = Subscription(
+        member_id=member.member_id,
+        plan_id=plan.plan_id,
+        start_date=start_date,
+        end_date=start_date + timedelta(days=plan.duration_days),
+        status="pending",
+    )
+    db.add(subscription)
+    db.commit()
+    db.refresh(subscription)
+    return subscription
+
+
 @router.get("/", response_model=list[SubscriptionResponse])
-def get_subscriptions(db: Session = Depends(get_db)):
+def get_subscriptions(
+    db: Session = Depends(get_db),
+    current_user=Depends(require_role("admin"))
+):
     return db.scalars(select(Subscription)).all()
 
 
 @router.get("/{subscription_id}", response_model=SubscriptionResponse)
 def get_subscription(
     subscription_id: int,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user=Depends(require_role("admin"))
 ):
     subscription = db.get(Subscription, subscription_id)
 
@@ -42,7 +115,8 @@ def get_subscription(
 @router.post(
     "/",
     response_model=SubscriptionResponse,
-    status_code=status.HTTP_201_CREATED
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_role("admin"))],
 )
 def create_subscription(
     data: SubscriptionCreate,
@@ -88,7 +162,11 @@ def create_subscription(
     return new_subscription
 
 
-@router.put("/{subscription_id}", response_model=SubscriptionResponse)
+@router.put(
+    "/{subscription_id}",
+    response_model=SubscriptionResponse,
+    dependencies=[Depends(require_role("admin"))],
+)
 def update_subscription(
     subscription_id: int,
     data: SubscriptionUpdate,

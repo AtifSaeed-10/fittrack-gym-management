@@ -47,6 +47,16 @@ class Member(Base):
         nullable=False,
         unique=True
     )
+    trainer_id = Column(
+        Integer,
+        ForeignKey("trainers.trainer_id"),
+        nullable=True
+    )
+    trainer_status = Column(
+        String(20),
+        nullable=False,
+        server_default=text("'none'")
+    )
     date_of_birth = Column(Date)
     gender = Column(String(20))
     emergency_contact = Column(String(20))

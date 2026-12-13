@@ -15,19 +15,22 @@ from app.utils.dependencies import require_role
 router = APIRouter(
     prefix="/membership-plans",
     tags=["Membership Plans"],
-    dependencies=[Depends(require_role("admin"))],
 )
 
 
 @router.get("/", response_model=list[MembershipPlanResponse])
-def get_membership_plans(db: Session = Depends(get_db)):
+def get_membership_plans(
+    db: Session = Depends(get_db),
+    current_user=Depends(require_role("admin", "member"))
+):
     return db.scalars(select(MembershipPlan)).all()
 
 
 @router.get("/{plan_id}", response_model=MembershipPlanResponse)
 def get_membership_plan(
     plan_id: int,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user=Depends(require_role("admin", "member"))
 ):
     plan = db.get(MembershipPlan, plan_id)
 
@@ -40,7 +43,8 @@ def get_membership_plan(
 @router.post(
     "/",
     response_model=MembershipPlanResponse,
-    status_code=status.HTTP_201_CREATED
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_role("admin"))],
 )
 def create_membership_plan(
     plan_data: MembershipPlanCreate,
@@ -61,7 +65,11 @@ def create_membership_plan(
     return new_plan
 
 
-@router.put("/{plan_id}", response_model=MembershipPlanResponse)
+@router.put(
+    "/{plan_id}",
+    response_model=MembershipPlanResponse,
+    dependencies=[Depends(require_role("admin"))],
+)
 def update_membership_plan(
     plan_id: int,
     plan_data: MembershipPlanUpdate,
